@@ -1,0 +1,15 @@
+import { newWorld } from '../src/engine/init';
+import { run } from '../src/engine/sim';
+const t0 = performance.now();
+const w = newWorld({ seed: Number(process.argv[2] ?? 1) });
+const t1 = performance.now();
+const days = Number(process.argv[3] ?? 365);
+run(w, days);
+const t2 = performance.now();
+console.log('init', (t1 - t0).toFixed(0), 'ms; run', days, 'days', (t2 - t1).toFixed(0), 'ms', ((t2 - t1) / days).toFixed(2), 'ms/day');
+console.log('tension', w.g.tension.toFixed(1), 'oil', w.g.oil.toFixed(0), 'wg', w.g.wg.toFixed(2), 'stats', JSON.stringify(w.stats));
+for (const x of w.wars) console.log(x.name, x.type, x.start, x.end, x.result?.text ?? '', 'fronts', x.fronts.length, 'loss', Math.round(x.loss.a.mil), Math.round(x.loss.b.mil));
+console.log(w.news.filter((n) => n.s >= 3).slice(-30).map((n) => `${n.d} [${n.s}] ${n.t}`).join('\n'));
+const big = [...w.c].filter((c) => c.alive).sort((a, b) => b.gdp - a.gdp).slice(0, 12);
+for (const c of big) console.log(c.name, 'gdp', c.gdp.toFixed(0), 'g', c.g.toFixed(1), 'infl', c.infl.toFixed(1), 'debt', c.debt.toFixed(0), 'stab', c.stab.toFixed(0), 'appr', c.appr.toFixed(0), 'milex', c.milex.toFixed(2), 'pw', (c.pw.t / 1000).toFixed(0), 'k');
+console.log('dead', w.c.filter((c) => !c.alive).map((c) => c.name + '(' + c.kind + ')').join(', '));
