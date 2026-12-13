@@ -1,5 +1,5 @@
-import { newWorld } from '../src/engine/init';
-import { run } from '../src/engine/sim';
+import { newWorld } from '../../src/engine/init';
+import { run } from '../../src/engine/sim';
 const seed = Number(process.argv[2] ?? 1), years = Number(process.argv[3] ?? 100);
 const w = newWorld({ seed });
 const t0 = performance.now();

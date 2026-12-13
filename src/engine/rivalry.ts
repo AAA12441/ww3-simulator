@@ -66,7 +66,7 @@ export function rivalryMonth(w: World) {
   for (const d of w.disputes) {
     if (atWar(w, d.a) && atWar(w, d.b)) continue;
     const rv = rel(w, d.a, d.b);
-    if (rv > 10) d.s -= 0.25 + (rv - 10) * 0.01;
+    if (rv > 30) d.s -= 0.03 + (rv - 30) * 0.002; // 関係の良い時期が長く続けば、数十年かけて弱まる
     else if (rv < -40) d.s = Math.min(100, d.s + 0.05);
   }
   const gone = w.disputes.filter((d) => d.s < 5);

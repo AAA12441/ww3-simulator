@@ -1,5 +1,5 @@
-import { newWorld } from '../src/engine/init';
-import { run } from '../src/engine/sim';
+import { newWorld } from '../../src/engine/init';
+import { run } from '../../src/engine/sim';
 const t0 = performance.now();
 const w = newWorld({ seed: Number(process.argv[2] ?? 1) });
 const t1 = performance.now();
