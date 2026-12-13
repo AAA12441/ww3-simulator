@@ -1,6 +1,7 @@
 // 画面の骨組み：上部の時間操作、PCのサイドバー／スマートフォンの下部タブ、画面の切り替え、ポップアップ
 import { useEffect, useState } from 'preact/hooks';
-import { frame, speed, setSpeed, runUntil, route, go, popups, toast, ready, untilDay, perf, settings } from './store';
+import { attachAnchor } from './anchor';
+import { frame, speed, setSpeed, runUntil, route, go, popups, toast, ready, untilDay, perf, settings, markScroll, setTouching } from './store';
 import { TensionMeter, SEV_NAME } from './components/ui';
 import { MapPage } from './pages/MapPage';
 import { CountriesPage, CountryPage } from './pages/Countries';
@@ -163,7 +164,7 @@ export function App() {
       <div class="main">
         <TopBar />
         {frame.value && frame.value.uni.done >= 0 && <a class="uni-banner" href="#/unify"><b>世界統一</b>{frame.value.uni.doneS}、{frame.value.uni.leadName}が世界で唯一の国家になりました（ゲーム内の架空の出来事）</a>}
-        <main class="content" id="content"><Page /></main>
+        <main class="content" id="content" ref={(e) => { if (e && !(e as any).__anc) { (e as any).__anc = 1; attachAnchor(e); } }} onScroll={markScroll} onTouchStart={() => setTouching(true)} onTouchEnd={() => setTouching(false)} onTouchCancel={() => setTouching(false)} onWheel={markScroll}><Page /></main>
       </div>
       <BottomTabs />
       <Popups />

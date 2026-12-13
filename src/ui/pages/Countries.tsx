@@ -128,7 +128,7 @@ function LeaderCard({ d }: { d: CountryDetail }) {
     <div class="leader">
       <div class="leader-h"><strong>{L.name}</strong><span class="muted">{L.title}{L.party ? `・${L.party}` : ''}・{L.from ? `${L.from}から` : 'ゲーム開始時点の在任者'}</span>{L.real ? <span class="tag">実在の人物（基準日の資料）</span> : <span class="tag gold">ゲーム内の架空の人物</span>}</div>
       {L.real ? <p class="muted small">実在の人物には能力・性格を設定していません。ゲーム中の判断は国家の戦略と状況から決まります。</p> : L.tr && (
-        <div class="traits">{TRAIT.map(([k, n]) => <div key={k} class="trait"><span>{n}</span><Bar v={L.tr![k]} tone={k === 'hawk' || k === 'nat' ? 'warm' : ''} /><b>{L.tr![k]}</b></div>)}</div>
+        <div class="traits">{TRAIT.map(([k, n]) => <div key={k} class="trait"><span>{n}</span><Bar v={L.tr![k]} tone={k === 'hawk' || k === 'nat' ? 'warm' : ''} /><b>{Math.round(L.tr![k])}</b></div>)}</div>
       )}
     </div>
   );
@@ -232,8 +232,8 @@ function Ai({ d }: { d: CountryDetail }) {
     <>
       <p class="lead">国家AIは、国の戦略・指導者の性格・経済と軍事の状況・同盟の約束を合わせて毎月判断します。下は直近の判断とその理由です。</p>
       <div class="two">
-        <Section title="脅威と見ている国">{d.threats.length ? d.threats.map((t) => <div key={t.id} class="relrow"><CName id={t.id} /><Bar v={t.v * 100} max={150} tone="warm" /><b>{t.v.toFixed(2)}</b></div>) : <Empty>大きな脅威はありません</Empty>}</Section>
-        <Section title="開戦の検討（0.72を超えると外交危機）">{d.warDesire.length ? d.warDesire.map((t) => <div key={t.id} class="relrow"><CName id={t.id} /><Bar v={Math.max(0, t.v) * 100} max={100} tone={t.v > 0.72 ? 'warm' : ''} /><b>{t.v.toFixed(2)}</b><span class="small muted">{t.why}</span></div>) : <Empty>対象となる国はありません</Empty>}</Section>
+        <Section title="脅威と見ている国">{d.threats.length ? d.threats.map((t) => <div key={t.id} class="relrow"><CName id={t.id} /><Bar v={t.v * 100} max={150} tone="warm" /><b>{Math.round(t.v * 100)}</b></div>) : <Empty>大きな脅威はありません</Empty>}</Section>
+        <Section title="開戦の検討（72を超えると外交危機）">{d.warDesire.length ? d.warDesire.map((t) => <div key={t.id} class="relrow"><CName id={t.id} /><Bar v={Math.max(0, t.v) * 100} max={100} tone={t.v > 0.72 ? 'warm' : ''} /><b>{Math.round(t.v * 100)}</b><span class="small muted">{t.why}</span></div>) : <Empty>対象となる国はありません</Empty>}</Section>
       </div>
       <Section title="判断の記録">{d.reasons.length ? <ul class="newslist">{d.reasons.map((r, i) => <li key={i}><span class="muted">{r.d}</span> <span class="tag">{r.cat}</span> {r.t}</li>)}</ul> : <Empty>まだ判断の記録はありません。時間を進めてください</Empty>}</Section>
     </>

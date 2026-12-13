@@ -79,7 +79,7 @@ export function LineChart({ series, x, height = 160, fmt = (v: number) => String
         {hover >= 0 && <line x1={sx(hover)} x2={sx(hover)} y1={T} y2={H - B} class="hover" />}
       </svg>
       <div class="legend">
-        {hover >= 0 && <span class="lg-x">{xfmt(x[hover])}</span>}
+        <span class="lg-x" style={{ visibility: hover >= 0 ? 'visible' : 'hidden' }}>{xfmt(x[hover >= 0 ? hover : n - 1])}</span>
         {series.map((s, k) => { const off = n - s.v.length; const v = hover >= 0 ? s.v[hover - off] : s.v[s.v.length - 1]; return <span key={k} class="lg"><i style={{ background: s.color ?? PAL[k % PAL.length] }} />{s.name}{v != null && Number.isFinite(v) ? `：${fmt(v)}` : ''}</span>; })}
       </div>
     </div>

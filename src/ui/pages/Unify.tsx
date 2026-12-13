@@ -48,7 +48,7 @@ export function UnifyPage() {
         <Stat label="地域（行政区画）" value={n0(u.provs)} />
       </div>
       <Section title="統一に近い国家">
-        <div class="tbl-wrap">
+        <div class="tablewrap">
           <table class="tbl uni-top">
             <thead><tr><th>国家</th><th>世界の人口</th><th class="r">地域</th><th class="r">統合した国</th><th>統一の道筋</th></tr></thead>
             <tbody>{u.top.map((c) => (

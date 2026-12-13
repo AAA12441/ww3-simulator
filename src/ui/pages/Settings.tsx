@@ -44,7 +44,7 @@ export function SettingsPage() {
           {['auto', ...SLOTS].map((slot) => { const m = by(slot); return (
             <tr key={slot}>
               <td>{slot === 'auto' ? '自動保存' : `枠${slot}`}</td>
-              <td class="small">{m ? <>{m.name}・{m.date}<div class="muted">{new Date(m.savedAt).toLocaleString('ja-JP')}・{(m.size / 1e6).toFixed(2)}MB</div></> : <span class="muted">空き</span>}</td>
+              <td class="small">{m ? <>{m.name}・{m.date}<div class="muted">{new Date(m.savedAt).toLocaleString('ja-JP')}・{(m.size / 1e6).toFixed(1)}MB</div></> : <span class="muted">空き</span>}</td>
               <td class="act">
                 {slot !== 'auto' && <button disabled={busy === slot} onClick={() => doSave(slot)}>{busy === slot ? '保存中…' : '保存'}</button>}
                 {m && <button onClick={() => doLoad(slot)}>読み込む</button>}

@@ -45,11 +45,9 @@ export function WarsPage() {
         <Stat label="外交危機（開戦の恐れ）" value={f.crises.length} />
         <Stat label="死者の合計（推定）" value={persons(dead)} />
       </div>
-      {f.crises.length > 0 && (
-        <Section title="外交危機（期限までに解決しないと開戦の恐れ）">
-          {f.crises.map((c, i) => <p key={i}><CName id={c.a} /> <span class="vs">と</span> <CName id={c.b} />：{c.why}</p>)}
-        </Section>
-      )}
+      <Section title="外交危機（期限までに解決しないと開戦の恐れ）">
+        <div class="crisis-list">{f.crises.length ? f.crises.map((c, i) => <p key={`${c.a}-${c.b}`}><CName id={c.a} /> <span class="vs">と</span> <CName id={c.b} />：{c.why}</p>) : <p class="muted">いまは外交危機はありません</p>}</div>
+      </Section>
       <Tabs tabs={[['live', `進行中（${live.length}）`], ['done', `終結（${done.length}）`]]} cur={tab} set={setTab} />
       {(tab === 'live' ? live : done).length ? <WarTable rows={tab === 'live' ? live : done} /> : <Empty>{tab === 'live' ? '進行中の戦争はありません' : '終結した戦争はまだありません'}</Empty>}
       <p class="src">犠牲者・損失はゲーム内の抽象的な推定値です。開始時点で続いている紛争（ロシア・ウクライナ、スーダン、ミャンマー）は2026年12月の報道の概要から設定し、その後の展開はすべて架空です。</p>

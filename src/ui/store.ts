@@ -16,6 +16,15 @@ export const popups = signal<(News & { ds: string })[]>([]);
 export const selected = signal(-1); // 地図で選んだ国
 export const route = signal(location.hash.slice(1) || '/map');
 export const newsLog = signal<(News & { ds: string })[]>([]); // 受け取ったニュース（直近）
+// 画面をスクロール・スワイプしている間は一覧の差し替えを止める（中身が動いて画面がぐらつかないように）
+export const scrolling = signal(false);
+let scrollT = 0;
+export function markScroll() {
+  if (!scrolling.value) scrolling.value = true;
+  clearTimeout(scrollT); scrollT = setTimeout(() => { if (!touching) scrolling.value = false; }, 600) as unknown as number;
+}
+let touching = false;
+export function setTouching(on: boolean) { touching = on; markScroll(); }
 
 export interface Settings { stopOnMajor: boolean; popupMin: number; popupsOn: boolean; autosave: boolean; labels: boolean }
 const SKEY = 'ww3sim:settings';

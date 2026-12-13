@@ -205,7 +205,7 @@ export function warDesire(w: World, c: Country, o: Country): { v: number; why: s
     + (pr < 0.8 ? 0.15 : 0) + (c.gdp > 3000 && o.gdp > 300 ? 0.08 : 0) /* 大きな経済どうしの相互依存 */ + Math.min(0.15, (c.open / 100) * (rel(w, c.id, o.id) > -30 ? 0.1 : 0));
   const v = grievance + opportunity + strategy + unity + leader + diversion - costs;
   const parts: string[] = [];
-  if (disp) parts.push(`領土問題（強さ ${disp}）`);
+  if (disp) parts.push(`領土問題（強さ ${Math.round(disp)}）`);
   if (rr < -40) parts.push(`関係の悪化（${rr.toFixed(0)}）`);
   if (pr > 1.4) parts.push(`軍事力の優位（約${pr.toFixed(1)}倍）`);
   if (diversion) parts.push('国内の不満をそらす思惑');

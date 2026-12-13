@@ -20,8 +20,8 @@ export function NewsPage() {
       </div>
       {!list ? <p class="muted">読み込み中…</p> : list.length ? (
         <ul class="newsfeed">
-          {list.map((n, i) => (
-            <li key={i} class={`s${n.s}`}>
+          {list.map((n) => (
+            <li key={`${n.d}:${n.t}`} class={`s${n.s}`}>
               <div class="nf-h"><span class={`sev s${n.s}`}>{SEV_NAME[n.s]}</span><span class="muted">{n.ds}</span><span class="tag">{n.c}</span></div>
               <p>{n.t}{n.w >= 0 && <> <a href={`#/w/${n.w}`}>戦争の詳細</a></>}</p>
             </li>

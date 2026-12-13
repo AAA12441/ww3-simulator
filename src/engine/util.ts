@@ -47,7 +47,10 @@ export function distKm(w: World, a: number, b: number): number {
 import { PROV } from './static';
 export function capXY(_w: World, c: Country): [number, number] { const p = PROV[c.capProv]; return p ? [p.x, p.y] : [0, 0]; }
 
+/** 文中の数字の小数点以下を1桁までにする（計算の途中の値がそのまま文章に入らないように） */
+export const tidy = (t: string) => t.replace(/(\d+\.\d)\d+/g, '$1');
 export function news(w: World, s: number, c: string, t: string, k: number[] = [], war = -1) {
+  t = tidy(t);
   const n: News = { d: w.day, s, c, t, k, w: war };
   w.news.push(n);
   w.newsSeq++;
@@ -57,7 +60,7 @@ export function news(w: World, s: number, c: string, t: string, k: number[] = []
   if (s >= 5) w.popups.push(n);
 }
 export function reason(c: Country, d: number, cat: string, t: string) {
-  c.reasons.push({ d, cat, t });
+  c.reasons.push({ d, cat, t: tidy(t) });
   if (c.reasons.length > 40) c.reasons.splice(0, c.reasons.length - 30);
 }
 export const fmtPct = (v: number, d = 1) => `${v >= 0 ? '' : '−'}${Math.abs(v).toFixed(d)}%`;

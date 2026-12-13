@@ -3,7 +3,7 @@
 import { gzipSync, gunzipSync, strToU8, strFromU8 } from 'fflate';
 import type { World } from './types';
 import { SAVE_VERSION } from './init';
-import { resetRng, rleEncode } from './util';
+import { resetRng, rleEncode, tidy } from './util';
 import { PROV, GEO } from './static';
 import PROV_V1 from '../data/gen/prov_v1.json';
 import { invalidateRelCtx } from './init';
@@ -39,6 +39,13 @@ export function migrate(w: World, from: number): World {
   w.popups ??= [];
   w.uni ??= { lead: -1, share: 0, pshare: 0, stage: 0, best: 0, done: -1, merges: 0, conquests: 0, log: [] };
   if (w.uni.lead < 0) measure(w, w.c.filter((c) => c.alive && c.kind === 'state'));
+  // 古いセーブの文章に残った長い小数を1桁に
+  for (const n of w.news) n.t = tidy(n.t);
+  for (const n of w.major) n.t = tidy(n.t);
+  for (const h of w.hist) h.t = tidy(h.t);
+  for (const c of w.c) for (const r of c.reasons) r.t = tidy(r.t);
+  for (const x of w.wars) { for (const l of x.log) l.t = tidy(l.t); x.cause = tidy(x.cause); }
+  for (const cr of w.crises) cr.why = tidy(cr.why);
   w.v = SAVE_VERSION;
   return w;
 }
