@@ -5,6 +5,10 @@ import { run } from '../src/engine/sim';
 import { serialize, deserialize, fingerprint } from '../src/engine/save';
 import { activeWars } from '../src/engine/war';
 import type { World } from '../src/engine/types';
+import { PROV, PROV_ADJ } from '../src/engine/static';
+import { rleEncode, rleDecode } from '../src/engine/util';
+import { gzipSync, strToU8 } from 'fflate';
+import PROV_V1 from '../src/data/gen/prov_v1.json';
 
 function invariants(w: World) {
   const bad: string[] = [];
@@ -26,7 +30,7 @@ describe('初期状態', () => {
   const w = newWorld({ seed: 1 });
   it('199の国・地域（香港・マカオは中国の一部）と地域の持ち主', () => {
     expect(w.c.filter((c) => c.alive).length).toBeGreaterThanOrEqual(195);
-    expect(w.prov.length).toBeGreaterThan(500);
+    expect(w.prov.length).toBeGreaterThan(2500);
     expect(invariants(w)).toEqual([]);
   });
   it('開始時点の紛争（ロシア・ウクライナ、スーダン、ミャンマー）', () => {
@@ -34,6 +38,24 @@ describe('初期状態', () => {
     expect(names).toContain('ロシア・ウクライナ');
     expect(names).toContain('スーダン');
     expect(names).toContain('ミャンマー');
+  });
+  it('地域は実在の行政区画（日本は47都道府県、名前つき）', () => {
+    const jp = w.c.find((c) => c.iso === 'JP')!;
+    const own = PROV.filter((p) => p.iso === 'JP');
+    expect(own.length).toBe(47);
+    expect(own.map((p) => p.n)).toContain('東京都');
+    expect(PROV[jp.capProv].n).toBe('東京都');
+    const s = own.reduce((t, p) => t + p.s, 0);
+    expect(Math.abs(s - 1)).toBeLessThan(0.01);
+    // 隣接：本州の県は隣の県とつながる
+    const tokyo = PROV.findIndex((p) => p.n === '東京都'), kanagawa = PROV.findIndex((p) => p.n === '神奈川県');
+    expect(PROV_ADJ[tokyo]).toContain(kanagawa);
+  });
+  it('開始時点のロシアの支配地域は占領として表す（帰属はウクライナ）', () => {
+    const ua = w.c.find((c) => c.iso === 'UA')!, ru = w.c.find((c) => c.iso === 'RU')!;
+    const crimea = PROV.findIndex((p) => p.n === 'クリミア自治共和国');
+    expect(w.prov[crimea].owner).toBe(ua.id);
+    expect(w.prov[crimea].occ).toBe(ru.id);
   });
   it('実在の指導者には性格の数値がない', () => {
     for (const L of w.leaders.filter((l) => l.real)) expect(L.tr).toBeNull();
@@ -74,7 +96,12 @@ describe('10年の試運転', () => {
     expect(w.wars.filter((x) => x.end >= 0).length).toBeGreaterThan(0);
     expect(activeWars(w).length).toBeLessThan(12);
   });
-  it('国が不自然に消えない', () => { expect(w.stats.gone).toBeLessThanOrEqual(4); });
+  it('国が不自然に消えない（統合・併合で消えた国を除く）', () => { expect(w.stats.gone - w.uni.merges - w.uni.conquests).toBeLessThanOrEqual(4); });
+  it('世界統一への動きは最初はゆっくり（10年で統合は少数）', () => {
+    expect(w.uni.merges).toBeLessThanOrEqual(15);
+    expect(w.uni.done).toBe(-1);
+    expect(w.uni.share).toBeGreaterThan(0.1);
+  });
   it('物価・軍事力が発散しない', () => {
     const st = w.c.filter((c) => c.alive && c.kind === 'state');
     expect(st.filter((c) => c.infl > 100).length).toBeLessThanOrEqual(3);
@@ -83,4 +110,34 @@ describe('10年の試運転', () => {
   });
   it('選挙と政権交代が起きる', () => { expect(w.stats.elections).toBeGreaterThan(100); });
   it('世界緊張度は 0〜100 の中で動く', () => { expect(Math.max(...tension) - Math.min(...tension)).toBeGreaterThan(1); });
+});
+
+describe('旧版（地域517）のセーブの移行', () => {
+  it('位置の近い地域に持ち主を移し、首都・年ごとの記録も直す', () => {
+    const w = newWorld({ seed: 5 });
+    run(w, 30);
+    const V1 = PROV_V1 as unknown as { p: [string, number, number][]; cap: Record<string, number> };
+    const id = new Map(w.c.map((c) => [c.iso, c.id]));
+    // 版1の形に戻す：地域517、首都は旧番号、年ごとの記録は配列
+    const old = JSON.parse(JSON.stringify(w));
+    old.prov = V1.p.map(([iso]) => ({ owner: id.get(iso) ?? id.get('CN'), occ: -1, dmg: 0 }));
+    for (const c of old.c) if (V1.cap[c.iso] != null) c.capProv = V1.cap[c.iso];
+    for (const x of old.wars) { x.fronts = []; x.aim.provs = []; }
+    for (const s of old.snaps) { s.owners = old.prov.map((p: { owner: number }) => p.owner); delete s.ow; }
+    delete old.uni;
+    const bytes = gzipSync(strToU8(JSON.stringify({ magic: 'WW3S', v: 1, w: old })));
+    const m = deserialize(bytes);
+    expect(m.prov.length).toBe(PROV.length);
+    const jp = m.c.find((c) => c.iso === 'JP')!;
+    expect(PROV[jp.capProv].n).toBe('東京都');
+    expect(m.prov.filter((p, i) => PROV[i].iso === 'JP' && p.owner !== jp.id).length).toBe(0);
+    expect(rleDecode(m.snaps[0].ow).length).toBe(PROV.length);
+    expect(m.uni.lead).toBeGreaterThanOrEqual(0);
+    run(m, 30);
+    expect(invariants(m)).toEqual([]);
+  });
+  it('持ち主の並びの圧縮は元に戻せる', () => {
+    const a = [1, 1, 1, 2, -3, -3, 5];
+    expect(rleDecode(rleEncode(a))).toEqual(a);
+  });
 });

@@ -6,7 +6,8 @@ import { crisisDay, aiMonth } from './ai';
 import { warDay, warMonth, activeWars, checkGone } from './war';
 import { rel } from './util';
 import { rivalryMonth } from './rivalry';
-import { diplomacyWeek, updateTension, orgsMonth, nuclearMonth, unificationCheck } from './diplomacy';
+import { diplomacyWeek, updateTension, orgsMonth, nuclearMonth } from './diplomacy';
+import { unifyMonth } from './unify';
 import { globalMonth, econMonth } from './econ';
 import { militaryMonth } from './military';
 import { politicsMonth, election } from './politics';
@@ -47,8 +48,8 @@ export function step(w: World) {
       w.pacts = w.pacts.filter((p) => p.end < 0 || w.day - p.end < 3650);
       w.sanc = w.sanc.filter((s) => s.end < 0 || w.day - s.end < 3650);
     }
-    unificationCheck(w);
     checkGone(w);
+    unifyMonth(w);
     recordSeries(w);
     if (d.m === 1) { recordYear(w); snapshotYear(w); }
   }

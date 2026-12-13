@@ -77,6 +77,7 @@ function query(kind: string, args: unknown[]): unknown {
     case 'news': return V.newsView(w, a[0] ?? 1, (args[1] as string) ?? '', (a[2] as number) ?? 300);
     case 'rank': return V.rankings(w, args[0] as string);
     case 'history': return V.historyView(w);
+    case 'uni': return V.uniView(w);
     case 'snapshot': return V.snapshot(w, a[0]);
     case 'compare': return V.compare(w, args[0] as number[]);
     case 'worldline': return V.worldline(w);

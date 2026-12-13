@@ -2,7 +2,7 @@
 import type { Frame } from '../engine/view';
 import type { News } from '../engine/types';
 
-export type QueryKind = 'country' | 'war' | 'wars' | 'weapons' | 'arms' | 'milrank' | 'diplomacy' | 'pair' | 'economy' | 'news' | 'rank' | 'history' | 'snapshot' | 'compare' | 'worldline';
+export type QueryKind = 'country' | 'war' | 'wars' | 'weapons' | 'arms' | 'milrank' | 'diplomacy' | 'pair' | 'economy' | 'news' | 'rank' | 'history' | 'snapshot' | 'compare' | 'worldline' | 'uni';
 
 export type ToWorker =
   | { t: 'new'; seed: number; name?: string }

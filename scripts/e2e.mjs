@@ -3,7 +3,7 @@
 import { chromium, devices } from 'playwright';
 
 const URL = process.argv[2] ?? 'http://localhost:4173/';
-const PAGES = ['map', 'countries', 'c/0', 'c/0/military', 'c/0/ai', 'wars', 'military', 'diplomacy', 'economy', 'news', 'history', 'settings'];
+const PAGES = ['map', 'unify', 'countries', 'c/0', 'c/0/military', 'c/0/ai', 'wars', 'military', 'diplomacy', 'economy', 'news', 'history', 'settings'];
 const fail = [];
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 for (const [name, opt] of [['PC', { viewport: { width: 1366, height: 820 } }], ['iPhone', devices['iPhone 13']]]) {

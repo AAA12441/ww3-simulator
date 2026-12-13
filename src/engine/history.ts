@@ -1,7 +1,7 @@
 // 歴史の記録：毎月の世界の指標、国ごとの直近60か月と毎年の指標、毎年の世界の状態（任意の年代を見られるように）。
 import type { World } from './types';
 import { activeWars } from './war';
-import { alive } from './util';
+import { alive, rleEncode } from './util';
 import { leaderOf } from './politics';
 import { yearOf } from './calendar';
 
@@ -51,7 +51,7 @@ export function recordYear(w: World) {
 }
 export function snapshotYear(w: World) {
   w.snaps.push({
-    y: yearOf(w.day), owners: w.prov.map((p) => (p.occ >= 0 ? -2 - p.occ : p.owner)),
+    y: yearOf(w.day), ow: rleEncode(w.prov.map((p) => (p.occ >= 0 ? -2 - p.occ : p.owner))),
     c: w.c.map((c) => ({ id: c.id, gdp: Math.round(c.gdp), pop: Math.round(c.pop * 10) / 10, pw: Math.round(c.pw.t), reg: c.regime, ld: leaderOf(w, c)?.name ?? '', alive: c.alive, stab: Math.round(c.stab), weary: Math.round(c.weary) })),
     wars: activeWars(w).map((x) => x.id), orgs: w.orgs.filter((o) => o.dissolved < 0).map((o) => ({ id: o.id, m: o.members.length })), tension: Math.round(w.g.tension), g: { ...w.g, tensionParts: {} }, states: alive(w).filter((c) => c.kind === 'state').length,
   });

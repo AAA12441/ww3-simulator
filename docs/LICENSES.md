@@ -2,7 +2,7 @@
 
 ## 流用したもの
 - **Meridian**（https://github.com/AAA12441/meridian）：同じ作者（AAA12441）のリポジトリ。LICENSE ファイルはありませんが、作者本人の指示による流用です。流用したファイル（`src/data/meridian/`）の先頭に出典を書いています。Meridian 自体は変更していません。
-- **Natural Earth**：パブリックドメイン。地図の国の形。
+- **Natural Earth**：パブリックドメイン。地図の国の形、行政区画（Admin-1）の形と日本語名、都市の人口（区画の人口の推定）。
 - **world-atlas**（ISC ライセンス）：Natural Earth を TopoJSON にしたもの。Meridian の地図データの元。
 - **世界銀行 世界開発指標**：CC BY 4.0。出典の表示が必要（画面の「設定」と `docs/DATA_SOURCES.md` に記載）。
 - **SIPRI・IISS・FAS** の公開資料：数値は概数として参照し、表やデータベースそのものは複製していません。
@@ -14,6 +14,7 @@
 | fflate | MIT |
 | Vite、Vitest、TypeScript | MIT／Apache-2.0 |
 | d3-delaunay（地域の分割の計算だけ、開発時） | ISC |
+| mapshaper（行政区画の統合・簡略化だけ、開発時。配布物には含まれない） | MPL-2.0 |
 | Playwright（テストだけ） | Apache-2.0 |
 
 ## このリポジトリのコード

@@ -55,6 +55,7 @@ export function MapPage() {
               <dl class="kv">
                 <dt>政治体制</dt><dd>{REGIME_NAME[c.regime as Regime]}</dd>
                 <dt>国家戦略</dt><dd>{c.strat}</dd>
+                {c.doc && <><dt>統一の道筋</dt><dd>{c.doc}{c.fed > 0 ? `（${c.fed}か国を統合）` : ''}</dd></>}
                 <dt>GDP</dt><dd>{usd(c.gdp)}（{pct(c.g)}）</dd>
                 <dt>人口</dt><dd>{people(c.pop)}</dd>
                 <dt>軍事力</dt><dd>{pw(c.pw)}{c.nukes > 0 ? `・核 ${c.nukes}` : ''}</dd>

@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "test": "vitest run tests/engine.test.ts",
     "typecheck": "tsc --noEmit -p .",
-    "geo": "node scripts/build_geo.mjs",
+    "geo": "node scripts/build_admin.mjs && node scripts/build_geo.mjs",
     "weapons": "node scripts/build_weapons.mjs",
     "test:long": "LONG=1 vitest run tests/long.test.ts",
     "e2e": "node scripts/e2e.mjs http://localhost:4173/"
@@ -22,6 +22,7 @@
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.12",
     "d3-delaunay": "^6.0.6",
+    "mapshaper": "^0.8.22",
     "playwright": "^1.63.0",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",

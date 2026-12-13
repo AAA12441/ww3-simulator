@@ -107,6 +107,7 @@ function Summary({ d }: { d: CountryDetail }) {
         <dl class="kv">
           <dt>政治体制</dt><dd>{d.regimeName}</dd>
           <dt>国家戦略</dt><dd>{d.strat.slice(0, 3).map((s) => `${s.name}（${Math.round(s.v * 100)}%）`).join('、')}</dd>
+          {d.doc && <><dt>統一の道筋</dt><dd><a href="#/unify">{d.doc.n}</a>：{d.doc.d}{d.fed > 0 ? `。これまでに${d.fed}か国を統合` : ''}{d.nm0 ? `（旧国名 ${d.nm0}）` : ''}</dd></>}
           <dt>宗教（主な）</dt><dd>{d.relig}</dd>
           <dt>資源</dt><dd>{d.res.join('、') || '目立った資源なし'}</dd>
           <dt>食料・エネルギー自給</dt><dd>食料 {Math.round(d.food * 100)}%・エネルギー {Math.round(d.energy * 100)}%</dd>

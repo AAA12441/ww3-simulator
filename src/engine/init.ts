@@ -1,4 +1,5 @@
 // 新しい世界を作る：現実の公開データ（src/data）から初期状態を組み立てる。
+import { measure } from './unify';
 import type { World, Country, Regime, Party, Org } from './types';
 import { STRATS } from './types';
 import { ROWS, INST, PARTIES, LEADERS, MIL, MIL_COLS, GEO, PROV, flagEmoji } from './static';
@@ -12,7 +13,8 @@ import { recordSeries, recordYear, snapshotYear } from './history';
 import { declareWar, startCivilWar } from './war';
 import { updateTension } from './diplomacy';
 
-export const SAVE_VERSION = 1;
+/** 2：地域を実在の行政区画（約3,000）に変更（旧セーブは save.ts の migrate が位置の近い地域に移す） */
+export const SAVE_VERSION = 2;
 const NON_ACTORS = new Set(['HK', 'MO']); // 香港・マカオは中国の一部として扱う（地図では中国の色）
 const RATING: Record<string, number> = { AAA: 100, 'AA+': 95, AA: 92, 'AA-': 89, 'A+': 85, A: 82, 'A-': 79, 'BBB+': 75, BBB: 72, 'BBB-': 69, 'BB+': 64, BB: 60, 'BB-': 56, 'B+': 52, B: 48, 'B-': 44, 'CCC+': 38, CCC: 34, 'CCC-': 30, SD: 15, NR: 40 };
 const MFG = ['auto', 'mach', 'semi', 'elec', 'steel', 'chem', 'ship', 'aero', 'defense', 'ev'];
@@ -45,6 +47,7 @@ export function newWorld(o: NewWorldOpts): World {
     g: { oil: 78, food: 100, trade: 100, wg: 3.1, winfl: 4.5, recession: false, sentiment: 0, tension: 30, tensionParts: {}, ww: 0, nukeUsed: 0, nukeWinter: 0, ci: 1, wgdp0: 0 },
     ser: { m: [], g: {}, cm: {}, cmd: [], cy: {}, yd: [] }, snaps: [], hist: [], nextIds: { war: 1, pact: 1, leader: 1, crisis: 1, iso: 1 },
     stats: { wars: 0, ww: 0, coups: 0, revos: 0, civil: 0, newStates: 0, gone: 0, elections: 0, nukeCrises: 0, alliances: 0 },
+    uni: { lead: -1, share: 0, pshare: 0, stage: 0, best: 0, done: -1, merges: 0, conquests: 0, log: [] },
   };
   const r = rng(w, 'init');
   w.weapons = WEAPONS.items.map((x) => ({ id: x.id, name: x.name, ja: x.ja, cat: x.cat, origin: x.origin, gen: x.gen, year: x.year, q: x.q, cost: x.cost, fict: false, by: -1 }));
@@ -156,6 +159,7 @@ export function newWorld(o: NewWorldOpts): World {
   for (const c of w.c) { initStrategy(w, c); computePower(w, c); }
   startConflicts(w, idx);
   updateTension(w);
+  measure(w, w.c.filter((c) => c.alive && c.kind === 'state'));
   recordSeries(w);
   recordYear(w);
   snapshotYear(w);
@@ -194,11 +198,16 @@ export function invalidateRelCtx() { CTX = null; }
 function startConflicts(w: World, idx: Map<string, number>) {
   const ru = idx.get('RU'), ua = idx.get('UA');
   if (ru !== undefined && ua !== undefined) {
-    const border = w.prov.map((p, i) => (p.owner === ua ? i : -1)).filter((i) => i >= 0).sort((a, b) => PROV[b].x - PROV[a].x);
-    const x = declareWar(w, ru, ua, 'interstate', '2022年2月から続く戦争（開始時点の状況）', 'territory', border.slice(0, 2));
+    // 開始時点でロシアが実際に支配している地域（概略。州の一部だけの支配も州全体として扱う）
+    const OCC = ['クリミア自治共和国', 'セヴァストポリ市', 'ルハーンシク州', 'ドネツィク州'];
+    const uaP = w.prov.map((p, i) => (p.owner === ua ? i : -1)).filter((i) => i >= 0);
+    const occd = uaP.filter((i) => OCC.includes(PROV[i].n));
+    const front = uaP.filter((i) => ['ザポリージャ州', 'ヘルソン州', 'ハルキウ州'].includes(PROV[i].n));
+    const fallback = uaP.slice().sort((a, b) => PROV[b].x - PROV[a].x);
+    const x = declareWar(w, ru, ua, 'interstate', '2022年2月から続く戦争（開始時点の状況）', 'territory', front.length ? front : fallback.slice(0, 2));
     x.name = 'ロシア・ウクライナ戦争';
     x.start = dayOf(2022, 2, 24);
-    if (border.length > 1) w.prov[border[0]].occ = ru;
+    for (const i of occd.length ? occd : fallback.slice(0, 1)) w.prov[i].occ = ru;
     x.log = [{ d: x.start, t: '2022年2月、ロシアがウクライナへの全面侵攻を開始（現実の出来事）' }, { d: 0, t: 'ゲーム開始：ここから先の展開はすべてゲーム内の架空の出来事' }];
     w.c[ua].weary = 55; w.c[ru].weary = 35; w.c[ua].mobil = 1; w.c[ru].mobil = 0.6;
   }

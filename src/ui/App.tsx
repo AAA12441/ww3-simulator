@@ -11,10 +11,12 @@ import { EconomyPage } from './pages/Economy';
 import { NewsPage } from './pages/News';
 import { HistoryPage } from './pages/History';
 import { SettingsPage } from './pages/Settings';
+import { UnifyPage, UniLadder } from './pages/Unify';
 import { dayOf } from '../engine/calendar';
 
 export const NAV: { p: string; name: string; ic: string }[] = [
   { p: '/map', name: '世界地図', ic: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14' },
+  { p: '/unify', name: '世界統一', ic: 'M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18' },
   { p: '/countries', name: '国家一覧', ic: 'M5 3v18M5 4h11l-2 4 2 4H5' },
   { p: '/wars', name: '戦争', ic: 'M4 20L20 4M14 4h6v6M4 4l6 6M20 20l-6-6' },
   { p: '/military', name: '軍事・兵器', ic: 'M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7z' },
@@ -26,6 +28,7 @@ export const NAV: { p: string; name: string; ic: string }[] = [
 ];
 const Ic = ({ d }: { d: string }) => <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 const SPEEDS = [1, 5, 10, 50, 100];
+const STAGE_MARKS = [0.2, 0.35, 0.5, 0.75].map((at) => ({ n: '', at }));
 
 function TopBar() {
   const f = frame.value;
@@ -63,6 +66,9 @@ function TopBar() {
         )}
       </div>
       <TensionMeter v={f.g.tension} label={f.g.tLabel} />
+      <a class={`top-uni${f.uni.done >= 0 ? ' done' : ''}`} href="#/unify" title={`世界統一の進み具合：${f.uni.stageName}（最大の国家 ${f.uni.leadName} が世界の人口の${Math.round(f.uni.share * 100)}%）`}>
+        <span class="tu-l">統一</span><b>{Math.round(f.uni.share * 100)}%</b><UniLadder share={f.uni.share} stages={STAGE_MARKS} compact />
+      </a>
       <div class="top-wars" title="進行中の戦争・紛争">
         <a href="#/wars" class={f.wars ? 'hot' : ''}>戦争 {f.wars}</a>
         {f.worldWar && <span class="ww">世界大戦</span>}
@@ -85,7 +91,7 @@ function Nav() {
 function BottomTabs() {
   const r = route.value;
   const [more, setMore] = useState(false);
-  const main = [NAV[0], NAV[1], NAV[2], NAV[6]];
+  const main = [NAV[0], NAV[1], NAV[3], NAV[7]]; // 地図・統一・戦争・ニュース
   return (
     <>
       <nav class="btabs" aria-label="画面">
@@ -141,6 +147,7 @@ function Page() {
     case 'economy': return <EconomyPage />;
     case 'news': return <NewsPage />;
     case 'history': return <HistoryPage />;
+    case 'unify': return <UnifyPage />;
     case 'settings': return <SettingsPage />;
   }
   go('/map');
@@ -155,6 +162,7 @@ export function App() {
       <Nav />
       <div class="main">
         <TopBar />
+        {frame.value && frame.value.uni.done >= 0 && <a class="uni-banner" href="#/unify"><b>世界統一</b>{frame.value.uni.doneS}、{frame.value.uni.leadName}が世界で唯一の国家になりました（ゲーム内の架空の出来事）</a>}
         <main class="content" id="content"><Page /></main>
       </div>
       <BottomTabs />

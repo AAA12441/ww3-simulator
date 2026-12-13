@@ -49,13 +49,14 @@ for (const l of MIL_ROWS.trim().split('\n')) {
   MIL.set(f[0], { iso: f[0], act: +f[1], res: +f[2], milex: +f[3], nukes: +f[4], eq, q: f[5 + MIL_COLS.length] });
 }
 
-export interface GeoProv { x: number; y: number; s: number; cell: string; c: number }
+/** 地域（州）：位置・人口の割合・海岸・名前（実在の行政区画の日本語名。資料の無い小国は空）・面積 km² */
+export interface GeoProv { x: number; y: number; s: number; c: number; n: string; a: number }
 export interface GeoCountry { km2: number; cx: number; cy: number; bbox: number[]; cap: number; p: GeoProv[]; first: number; nb: string[]; coast: number }
 export const GEO = GEO_META as unknown as { countries: Record<string, GeoCountry>; provAdj: [number, number][] };
 /** 地域（州）の静的な情報（地図の上の位置・元の国・人口の割合・海岸） */
-export interface ProvStatic { id: number; iso: string; i: number; x: number; y: number; s: number; cell: string; coast: boolean; terr: number }
+export interface ProvStatic { id: number; iso: string; i: number; x: number; y: number; s: number; n: string; a: number; coast: boolean; terr: number }
 export const PROV: ProvStatic[] = [];
-for (const [iso, g] of Object.entries(GEO.countries)) g.p.forEach((p, i) => { PROV[g.first + i] = { id: g.first + i, iso, i, x: p.x, y: p.y, s: p.s, cell: p.cell, coast: !!p.c, terr: 0 }; });
+for (const [iso, g] of Object.entries(GEO.countries)) g.p.forEach((p, i) => { PROV[g.first + i] = { id: g.first + i, iso, i, x: p.x, y: p.y, s: p.s, n: p.n, a: p.a, coast: !!p.c, terr: 0 }; });
 // 地形：位置から決まる大まかな補正（山地・森林・平地・砂漠・都市）。現実の地形図ではなく、ゲーム用の一般的な補正
 for (const p of PROV) {
   const lat = 84 - p.y * 0.36;
@@ -66,6 +67,10 @@ for (const p of PROV) {
   else if (h < 0.55) p.terr = 1;
   else p.terr = 0;
 }
+/** 地域の人口の重み（開始時点の人口・百万人）：国をまたいで地域を比べるときに使う（PROV.s は元の国の中での割合） */
+export const PROV_W = PROV.map((p) => p.s * Math.max(0.01, ROW_BY_ISO.get(p.iso)?.pop ?? 0.01));
+/** 戦線の進む速さの補正：小さな地域ほど早く制圧が終わる（旧版の平均的な地域の広さ 26万km² を基準。日本の県は約4倍、ロシアの州は約1倍） */
+export const PROV_SPEED = PROV.map((p) => Math.min(4, Math.max(0.8, Math.pow(260000 / Math.max(1000, p.a || 260000), 0.6))));
 export const TERRAIN = [{ n: '平地', d: 1.0 }, { n: '森林', d: 1.15 }, { n: '山地', d: 1.5 }, { n: '砂漠', d: 1.05 }, { n: '都市・首都', d: 1.35 }];
 export const PROV_ADJ: number[][] = PROV.map(() => []);
 for (const [a, b] of GEO.provAdj) { if (!PROV_ADJ[a].includes(b)) PROV_ADJ[a].push(b); if (!PROV_ADJ[b].includes(a)) PROV_ADJ[b].push(a); }

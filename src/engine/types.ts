@@ -21,6 +21,7 @@ export interface Project { cat: string; gen: number; prog: number; cost: number;
 export interface Country {
   id: number; iso: string; name: string; capital: string; region: string; flag: string; fc: string[]; // fc: 国旗の色（新国家）
   alive: boolean; born: number; died: number; parent: number; kind: 'state' | 'rebel'; capProv: number; q: string; coast: number; km2: number;
+  /** 統合した国の数（平和的な統合・併合）と、統合前の国名 */ fed?: number; nm0?: string;
   // 経済
   pop: number; popG: number; gdp: number; g: number; gTrend: number; cycle: number; infl: number; unemp: number; unemp0: number;
   debt: number; rev: number; deficit: number; fx: number; rating: number; open: number; ind: number; tech: number; energy: number; food: number;
@@ -69,7 +70,8 @@ export interface Global {
   /** 装備の価格指数（世界の名目GDPに連動。軍事力が経済規模を超えて増え続けないように） */ ci: number; wgdp0: number;
 }
 export interface YearSnap {
-  y: number; owners: number[]; c: { id: number; gdp: number; pop: number; pw: number; reg: string; ld: string; alive: boolean; stab: number; weary: number }[];
+  /** ow：地域の持ち主（占領は -2-占領国）を rleEncode した文字列。owners は版1の形式（読み込み時に ow に直す） */
+  y: number; ow: string; owners?: number[]; c: { id: number; gdp: number; pop: number; pw: number; reg: string; ld: string; alive: boolean; stab: number; weary: number }[];
   wars: number[]; orgs: { id: string; m: number }[]; tension: number; g: Global; states: number;
 }
 export interface World {
@@ -86,4 +88,8 @@ export interface World {
   popups: News[];
   truces: { a: number; b: number; until: number }[];
   armsTrade: { d: number; from: number; to: number; id: string; n: number; v: number }[];
+  /** 世界統一の進み具合（unify.ts） */
+  uni: UniState;
 }
+/** 世界統一：lead 最大の国家、share その人口の割合、pshare 地域の割合、stage 段階（0〜5）、best 最高の段階、done 統一した日（-1 は未達成）、merges 平和的な統合の回数、conquests 併合の回数 */
+export interface UniState { lead: number; share: number; pshare: number; stage: number; best: number; done: number; merges: number; conquests: number; log: { d: number; t: string }[] }

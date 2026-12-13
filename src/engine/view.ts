@@ -5,12 +5,13 @@ import { activeWars, warsOf, provLabel, isGreat, neighborsOf } from './war';
 import { leaderOf } from './politics';
 import { tensionLabel, disputeOf } from './diplomacy';
 import { fmtDate, yearOf } from './calendar';
-import { rel, ten, alive, gdppc } from './util';
+import { rel, ten, alive, gdppc, rleDecode } from './util';
 import { CATS, CAT_KEYS, REGION_NAME, RES_NAME, DOMAIN_NAME, PROV, TERRAIN, MIL, ROW_BY_ISO } from './static';
 import { catCount, unitPower, weaponMap } from './military';
 import { threats, warDesire } from './ai';
 import { occupiedShare } from './econ';
 import { RELIGION_NAME } from '../data/world_seed';
+import { DOCTRINES, UNI_STAGES, doctrineOf, doctrineWeights } from './unify';
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -20,7 +21,7 @@ export interface CRow {
   id: number; iso: string; name: string; flag: string; fc: string[]; alive: boolean; kind: string; parent: number; region: string;
   gdp: number; pop: number; g: number; pc: number; pw: number; pl: number; ps: number; pa: number; milex: number; stab: number; appr: number;
   regime: string; dem: number; weary: number; dmg: number; war: number; ten: number; bloc: string; oil: number; res: number; infl: number; debt: number;
-  nukes: number; tech: number; leader: string; occ: number; cas: number; strat: string; q: string; died: number;
+  nukes: number; tech: number; leader: string; occ: number; cas: number; strat: string; q: string; died: number; doc: string; fed: number; nm0: string;
 }
 export function countryRows(w: World): CRow[] {
   const blocOf = (c: Country) => {
@@ -44,6 +45,7 @@ export function countryRows(w: World): CRow[] {
       milex: r2(c.milex), stab: Math.round(c.stab), appr: Math.round(c.appr), regime: c.regime, dem: r1(c.dem), weary: Math.round(c.weary), dmg: r2(c.dmg),
       war: atW.has(c.id) ? (rebelW.has(c.id) ? 2 : 1) : 0, ten: n ? Math.round(tt / n) : 0, bloc: blocOf(c), oil: r2(c.oil), res: c.res.length, infl: r1(c.infl), debt: Math.round(c.debt),
       nukes: Math.round(c.nukes), tech: Math.round(c.tech), leader: L?.name ?? '', occ: c.alive ? r2(occupiedShare(w, c.id)) : 0, cas: Math.round(c.cas + c.civCas), strat: STRAT_NAME[STRATS[si]], q: c.q, died: c.died,
+      doc: c.alive && c.kind === 'state' ? DOCTRINES[doctrineOf(w, c)].n : '', fed: c.fed ?? 0, nm0: c.nm0 ?? '',
     };
   });
 }
@@ -76,6 +78,32 @@ export function frame(w: World, newsSince: number) {
     activeWars: activeWars(w).map((x) => warRow(w, x)),
     crises: w.crises.map((c) => ({ a: c.a, b: c.b, due: c.due, why: c.why })),
     orgs: w.orgs.filter((o) => o.dissolved < 0).map((o) => ({ id: o.id, name: o.name, defense: o.defense, members: o.members, real: o.real })),
+    uni: uniBrief(w),
+  };
+}
+/** 世界統一の要約（上部の表示・地図） */
+export function uniBrief(w: World) {
+  const U = w.uni; const L = w.c[U.lead];
+  return { stage: U.stage, stageName: UNI_STAGES[U.stage].n, share: r2(U.share), pshare: r2(U.pshare), lead: U.lead, leadName: L?.name ?? '', done: U.done, doneS: U.done >= 0 ? fmtDate(U.done) : '' };
+}
+/** 世界統一の画面：段階・上位の国家・統合の記録・最大の国家の人口の割合の推移 */
+export function uniView(w: World) {
+  const U = w.uni;
+  const st = alive(w).filter((c) => c.kind === 'state');
+  const wp = alive(w).reduce((t, c) => t + c.pop, 0) || 1;
+  const nprov = new Map<number, number>(); for (const p of w.prov) nprov.set(p.owner, (nprov.get(p.owner) ?? 0) + 1);
+  const top = st.slice().sort((a, b) => b.pop - a.pop).slice(0, 12).map((c) => {
+    const d = doctrineWeights(w, c); const k = doctrineOf(w, c);
+    return { id: c.id, name: c.name, nm0: c.nm0 ?? '', share: r2(c.pop / wp), prov: nprov.get(c.id) ?? 0, fed: c.fed ?? 0, doc: DOCTRINES[k].n, dw: { conquest: r2(d.conquest), federation: r2(d.federation), regional: r2(d.regional), passive: r2(d.passive) } };
+  });
+  const docCount: Record<string, number> = {};
+  for (const c of st) { const n = DOCTRINES[doctrineOf(w, c)].n; docCount[n] = (docCount[n] ?? 0) + 1; }
+  const series = w.snaps.map((s) => { let tot = 0, mx = 0, n = 0; for (const c of s.c) if (c.alive) { tot += c.pop; mx = Math.max(mx, c.pop); n++; } return { y: s.y, share: r2(tot ? mx / tot : 0), n: s.states ?? n }; });
+  return {
+    ...uniBrief(w), merges: U.merges, conquests: U.conquests, states: st.length, provs: w.prov.length,
+    stages: UNI_STAGES.map((x, i) => ({ i, n: x.n, d: x.d, at: x.at, reached: i <= U.best })),
+    doctrines: Object.entries(DOCTRINES).map(([k, v]) => ({ k, n: v.n, d: v.d, count: docCount[v.n] ?? 0 })),
+    top, series, log: U.log.slice().reverse().slice(0, 200).map((l) => ({ ds: fmtDate(l.d), t: l.t })),
   };
 }
 export type Frame = ReturnType<typeof frame>;
@@ -111,6 +139,7 @@ export function countryDetail(w: World, id: number) {
     leader: L ? { name: L.name, title: L.title, real: L.real, party: L.party, from: L.from <= 0 ? '' : fmtDate(L.from), tr: L.tr, sex: L.sex, age: L.born ? YEAR(w.day) - L.born : 0 } : null,
     leaders, nextElec: c.elected && c.nextElec >= 0 ? fmtDate(c.nextElec) : '', elected: c.elected,
     strat: STRATS.map((s, i) => ({ k: s, name: STRAT_NAME[s], v: r2(c.strat[i]) })).sort((a, b) => b.v - a.v),
+    doc: c.alive && c.kind === 'state' ? { ...DOCTRINES[doctrineOf(w, c)], w: doctrineWeights(w, c) } : null, fed: c.fed ?? 0, nm0: c.nm0 ?? '',
     act: Math.round(c.act), resv: Math.round(c.resv), milex: r2(c.milex), mbud: r1(c.gdp * c.milex / 100), mtech: Math.round(c.mtech), mind: Math.round(c.mind), ready: Math.round(c.ready), morale: Math.round(c.morale),
     nukes: Math.round(c.nukes), nukeProg: Math.round(c.nukeProg), weary: Math.round(c.weary), mobil: r2(c.mobil), pw: { l: Math.round(c.pw.l), s: Math.round(c.pw.s), a: Math.round(c.pw.a), t: Math.round(c.pw.t) },
     sat: c.sat, cyber: Math.round(c.cyber), ew: Math.round(c.ew), missile: Math.round(c.missile), cats, inv,
@@ -237,7 +266,7 @@ export function historyView(w: World) {
 }
 export function snapshot(w: World, y: number) {
   const s = w.snaps.find((x) => x.y === y); if (!s) return null;
-  return { y: s.y, owners: s.owners, c: s.c, wars: s.wars.map((id) => w.wars.find((x) => x.id === id)?.name ?? ''), orgs: s.orgs, tension: s.tension, states: s.states, g: s.g };
+  return { y: s.y, owners: rleDecode(s.ow), c: s.c, wars: s.wars.map((id) => w.wars.find((x) => x.id === id)?.name ?? ''), orgs: s.orgs, tension: s.tension, states: s.states, g: s.g };
 }
 
 /** 世界線の要約（比較用に端末へ保存する） */

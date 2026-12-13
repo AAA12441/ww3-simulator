@@ -61,3 +61,16 @@ export function reason(c: Country, d: number, cat: string, t: string) {
   if (c.reasons.length > 40) c.reasons.splice(0, c.reasons.length - 30);
 }
 export const fmtPct = (v: number, d = 1) => `${v >= 0 ? '' : '−'}${Math.abs(v).toFixed(d)}%`;
+
+/** 地域の持ち主の並び（同じ値が続く）を短い文字列にする：「値*回数,値,…」 */
+export function rleEncode(a: number[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < a.length;) { let j = i + 1; while (j < a.length && a[j] === a[i]) j++; out.push(j - i > 1 ? `${a[i]}*${j - i}` : `${a[i]}`); i = j; }
+  return out.join(',');
+}
+export function rleDecode(s: string): number[] {
+  const out: number[] = [];
+  if (!s) return out;
+  for (const t of s.split(',')) { const k = t.indexOf('*'); if (k < 0) out.push(+t); else { const v = +t.slice(0, k), n = +t.slice(k + 1); for (let i = 0; i < n; i++) out.push(v); } }
+  return out;
+}

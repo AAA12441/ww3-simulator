@@ -1,19 +1,24 @@
-// 世界地図（SVG）。国の形は Natural Earth（Meridian の geo.ts を流用）、占領・分割は地域（州）のセルで描く。
+// 世界地図（SVG）。国の形は Natural Earth（Meridian の geo.ts を流用）。地域は実在の行政区画（Natural Earth Admin-1、日本なら都道府県）。
+// 国の中の持ち主が1つなら国の形を1枚で塗り、分かれているときだけ地域ごとに塗る。県境は全体で1本の線（拡大したときだけ）。
 // 拡大・移動はマウスのホイールとドラッグ、スマートフォンのピンチとスワイプ。
 import { useRef, useState, useEffect, useMemo } from 'preact/hooks';
 import { GEO as PATHS, GEO_W, GEO_H, GEO_OTHER } from '../../data/meridian/geo';
 import META_RAW from '../../data/gen/geo_meta.json';
+import SHAPES_RAW from '../../data/gen/geo_shapes.json';
 import { frame, relRow, selected, settings } from '../store';
 import { colorFor, hueColor, SEA, LAND0 } from './colors';
 import type { CRow } from '../../engine/view';
 
-interface GP { x: number; y: number; s: number; cell: string; c: number }
+interface GP { x: number; y: number; s: number; c: number; n: string; a: number }
 interface GC { km2: number; cx: number; cy: number; bbox: number[]; cap: number; p: GP[]; first: number }
 const META = (META_RAW as unknown as { countries: Record<string, GC> }).countries;
 const ISOS = Object.keys(META);
 const PXY: { x: number; y: number }[] = [];
 for (const iso of ISOS) META[iso].p.forEach((p, i) => { PXY[META[iso].first + i] = { x: p.x, y: p.y }; });
-const pathOf = (iso: string) => PATHS[iso] || META[iso].p.map((p) => p.cell).join('');
+const SHAPES = SHAPES_RAW as unknown as Record<string, { cells: string[]; il: string }>;
+const pathOf = (iso: string) => PATHS[iso] || SHAPES[iso].cells.join('');
+/** 県境（国の中の地域の境界）を1本にまとめたもの */
+const INNER = ISOS.map((iso) => SHAPES[iso]?.il ?? '').join('');
 export { PXY };
 
 interface Props {
@@ -30,6 +35,7 @@ export function WorldMap({ mode, onPick, owners: ownersOverride, rows, compact }
   const g = useRef<SVGGElement>(null);
   const view = useRef({ z: 1, x: 0, y: 0 });
   const [z, setZ] = useState(1);
+  const [vw, setVw] = useState({ z: 1, x: 0, y: 0 });
   const cs = rows ?? f?.countries ?? [];
   const sel = selected.value;
 
@@ -72,10 +78,10 @@ export function WorldMap({ mode, onPick, owners: ownersOverride, rows, compact }
     // 縦長の画面では、最初から高さに合わせて拡大する（大西洋〜ユーラシアを中心に）
     const r = svg.current?.getBoundingClientRect(); if (!r || compact) return;
     const aspect = (r.height / r.width) / (GEO_H / GEO_W);
-    if (aspect > 1.3) { const z0 = Math.min(4, aspect * 0.8); view.current = { z: z0, x: GEO_W / 2 - 590 * z0, y: GEO_H / 2 - 175 * z0 }; clampView(); apply(); setZ(z0); }
+    if (aspect > 1.3) { const z0 = Math.min(4, aspect * 0.8); view.current = { z: z0, x: GEO_W / 2 - 590 * z0, y: GEO_H / 2 - 175 * z0 }; clampView(); apply(); scheduleZ(); }
   }, []);
   const zt = useRef(0);
-  const scheduleZ = () => { clearTimeout(zt.current); zt.current = window.setTimeout(() => setZ(view.current.z), 120); };
+  const scheduleZ = () => { clearTimeout(zt.current); zt.current = window.setTimeout(() => { setZ(view.current.z); setVw({ ...view.current }); }, 120); };
   const toSvg = (cx: number, cy: number) => { const r = svg.current!.getBoundingClientRect(); return { x: ((cx - r.left) / r.width) * GEO_W, y: ((cy - r.top) / r.height) * GEO_H, k: GEO_W / r.width }; };
 
   const ptrs = useRef(new Map<number, { x: number; y: number }>());
@@ -104,7 +110,7 @@ export function WorldMap({ mode, onPick, owners: ownersOverride, rows, compact }
     const k = toSvg(0, 0).k;
     const dx = (cur.x - prev.x) * k, dy = (cur.y - prev.y) * k;
     drag.current.moved += Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y);
-    const v = view.current; v.x += dx; v.y += dy; clampView(); apply();
+    const v = view.current; v.x += dx; v.y += dy; clampView(); apply(); scheduleZ();
   };
   const up = (e: PointerEvent) => {
     const was = ptrs.current.size;
@@ -115,12 +121,12 @@ export function WorldMap({ mode, onPick, owners: ownersOverride, rows, compact }
       onPick(o != null ? Number(o) : -1);
     }
   };
-  const reset = () => { view.current = { z: 1, x: 0, y: 0 }; clampView(); apply(); setZ(1); };
+  const reset = () => { view.current = { z: 1, x: 0, y: 0 }; clampView(); apply(); scheduleZ(); };
   const focus = (id: number) => {
     const iso = cs[id]?.iso; const m = META[iso]; if (!m) return;
     const [x0, y0, x1, y1] = m.bbox; const w = Math.max(x1 - x0, 8), h = Math.max(y1 - y0, 8);
     const nz = Math.max(1, Math.min(14, Math.min(GEO_W / (w * 1.8), GEO_H / (h * 1.8))));
-    view.current = { z: nz, x: GEO_W / 2 - ((x0 + x1) / 2) * nz, y: GEO_H / 2 - ((y0 + y1) / 2) * nz }; clampView(); apply(); setZ(nz);
+    view.current = { z: nz, x: GEO_W / 2 - ((x0 + x1) / 2) * nz, y: GEO_H / 2 - ((y0 + y1) / 2) * nz }; clampView(); apply(); scheduleZ();
   };
   (WorldMap as unknown as { focus: (id: number) => void }).focus = focus;
 
@@ -139,11 +145,15 @@ export function WorldMap({ mode, onPick, owners: ownersOverride, rows, compact }
     } else {
       defs.push(<clipPath key={iso} id={`cl-${iso}`}><path d={d} /></clipPath>);
       const cells: preact.JSX.Element[] = [];
+      // 下地：行政区画の形と国の輪郭のわずかなずれを、首都の地域の持ち主の色で埋める
+      const base = owner[first + m.cap];
+      cells.push(<path key="base" d={d} fill={col(base)} data-o={base} />);
+      const sh = SHAPES[iso].cells;
       for (let i = 0; i < n; i++) {
         const p = first + i; const ow = owner[p], oc = occ[p];
         const show = mode === 'territory' && oc >= 0 ? oc : ow;
-        cells.push(<path key={p} d={m.p[i].cell} fill={col(show)} data-o={ow} class={ow === sel ? 'm-selc' : undefined} />);
-        if (oc >= 0) { occupiers.add(oc); cells.push(<path key={`h${p}`} d={m.p[i].cell} fill="url(#hatch)" data-o={ow} />); }
+        cells.push(<path key={p} d={sh[i]} fill={col(show)} data-o={ow} class={ow === sel ? 'm-selc' : undefined} />);
+        if (oc >= 0) { occupiers.add(oc); cells.push(<path key={`h${p}`} d={sh[i]} fill="url(#hatch)" data-o={ow} />); }
       }
       shapes.push(<g key={iso} clip-path={`url(#cl-${iso})`}>{cells}</g>);
       overlays.push(<path key={`b${iso}`} d={d} fill="none" class="m-border" />);
@@ -168,6 +178,21 @@ export function WorldMap({ mode, onPick, owners: ownersOverride, rows, compact }
     }
   }
 
+  // 地域（県）の名前：大きく拡大したときだけ、画面に入っていて十分に大きく見える地域
+  const plabels: preact.JSX.Element[] = [];
+  if (settings.value.labels && !compact && z >= 3) {
+    const x0 = -vw.x / vw.z, y0 = -vw.y / vw.z, x1 = (GEO_W - vw.x) / vw.z, y1 = (GEO_H - vw.y) / vw.z;
+    for (const iso of ISOS) {
+      const m = META[iso]; if (m.p.length < 2) continue;
+      const [bx0, by0, bx1, by1] = m.bbox; if (bx1 < x0 || bx0 > x1 || by1 < y0 || by0 > y1) continue;
+      m.p.forEach((p, i) => {
+        if (!p.n || p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1 || plabels.length > 160) return;
+        if ((Math.sqrt(p.a) / 40) * z < 9) return;
+        plabels.push(<text key={`p${m.first + i}`} x={p.x} y={p.y} font-size={Math.max(0.3, 7.5 / z)} class="m-plabel">{p.n.length > 9 ? p.n.slice(0, 9) : p.n}</text>);
+      });
+    }
+  }
+
   return (
     <div class={`map-wrap${compact ? ' compact' : ''}`}>
       <svg ref={svg} viewBox={`0 0 ${GEO_W} ${GEO_H}`} class="map" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="img" aria-label="世界地図">
@@ -182,9 +207,10 @@ export function WorldMap({ mode, onPick, owners: ownersOverride, rows, compact }
         <g ref={g}>
           <path d={GEO_OTHER} fill="#232c36" />
           <g class="m-shapes">{shapes}</g>
+          {z >= 1.8 && !compact && <path d={INNER} class="m-inner" fill="none" />}
           <g class="m-over">{overlays}</g>
           <g>{fronts}</g>
-          <g class="m-labels">{labels}</g>
+          <g class="m-labels">{plabels}{labels}</g>
         </g>
       </svg>
       {!compact && (

@@ -2,12 +2,13 @@
 // 戦闘は国と抽象的な地域（州）の単位で、集約した戦力で計算する（兵士や部隊を個別に動かさない）。
 import type { World, Country, War, WarType, Front } from './types';
 import { WAR_TYPE_NAME } from './types';
-import { PROV, PROV_ADJ, TERRAIN, GEO } from './static';
+import { PROV, PROV_ADJ, TERRAIN, GEO, PROV_SPEED, PROV_W } from './static';
 import { T } from './tuning';
 import { clamp, rng, news, reason, addRel, addTen, rel, alive, distKm, CAP, gdppc } from './util';
 import { applyEquipLoss, computePower, sendAid } from './military';
 import { fmtDate, yearOf } from './calendar';
 import { setRegime, changeLeader, makeLeader, leaderOf } from './politics';
+import { doctrineWeights, mergeInto } from './unify';
 
 export const activeWars = (w: World) => w.wars.filter((x) => x.end < 0);
 export const warsOf = (w: World, id: number) => w.wars.filter((x) => x.end < 0 && (x.a.includes(id) || x.b.includes(id)));
@@ -186,8 +187,8 @@ function dirName(c: Country, provs: number[]) {
 function w0iso(c: Country) { return c.iso; }
 export function provShare(w: World, owner: number, provs: number[]) {
   const all = w.prov.map((p, i) => (p.owner === owner ? i : -1)).filter((i) => i >= 0);
-  const tot = all.reduce((t, i) => t + PROV[i].s, 0) || 1;
-  return provs.reduce((t, i) => t + PROV[i].s, 0) / tot;
+  const tot = all.reduce((t, i) => t + PROV_W[i], 0) || 1;
+  return provs.reduce((t, i) => t + PROV_W[i], 0) / tot;
 }
 
 // ===== 毎日の戦況 =====
@@ -208,6 +209,7 @@ function sideStrength(w: World, ids: number[], lead: number, x: War): SideStr {
 }
 
 export function warDay(w: World, x: War) {
+  if (x.end >= 0 || !x.a.length || !x.b.length) return;
   const r = rng(w, 'war');
   const A = sideStrength(w, x.a, x.a[0], x), B = sideStrength(w, x.b, x.b[0], x);
   if (w.day % 7 === x.id % 7 || !x.fronts.length) refreshFronts(w, x, A, B);
@@ -225,7 +227,7 @@ export function warDay(w: World, x: War) {
     // 不確実性：その日の運・指揮・天候など（対数正規）
     const luck = Math.exp(r.norm() * 0.3);
     const ratio = (sa * luck) / Math.max(1, sd);
-    f.prog += T.frontSpeed * Math.tanh(Math.log(Math.max(1e-3, ratio)) * 0.6) + r.norm() * 0.004;
+    f.prog += T.frontSpeed * PROV_SPEED[f.p] * Math.tanh(Math.log(Math.max(1e-3, ratio)) * 0.6) + r.norm() * 0.004;
     if (f.prog >= 1) {
       const owner = w.prov[f.p].owner;
       const sideIds = f.att === 'a' ? x.a : x.b;
@@ -303,6 +305,7 @@ export function provLabel(w: World, p: number) {
   const s = PROV[p]; const owner = w.c[w.prov[p].owner];
   const g = GEO.countries[s.iso];
   if (!g || g.p.length === 1) return owner.name;
+  if (s.n) return s.n; // 実在の行政区画の名前（日本なら都道府県）
   if (p === owner.capProv) return `${owner.name}の首都圏`;
   const dx = s.x - g.cx, dy = s.y - g.cy;
   const dir = Math.abs(dx) > Math.abs(dy) * 1.5 ? (dx > 0 ? '東部' : '西部') : Math.abs(dy) > Math.abs(dx) * 1.5 ? (dy > 0 ? '南部' : '北部') : `${dy > 0 ? '南' : '北'}${dx > 0 ? '東' : '西'}部`;
@@ -347,6 +350,7 @@ function refreshFronts(w: World, x: War, A: SideStr, B: SideStr) {
 
 // ===== 毎月の戦争 =====
 export function warMonth(w: World, x: War) {
+  if (x.end >= 0 || !x.a.length || !x.b.length) return; // 同じ日にほかの処理で終わった戦争
   const r = rng(w, 'war');
   const A = w.c[x.a[0]], B = w.c[x.b[0]];
   const occOf = (ids: number[]) => { let n = 0, t = 0; for (let p = 0; p < w.prov.length; p++) if (ids.includes(w.prov[p].owner)) { t++; if (w.prov[p].occ >= 0) n++; } return t ? n / t : 0; };
@@ -381,7 +385,8 @@ export function warMonth(w: World, x: War) {
   endCheck(w, x, ao, bo, r.next());
   for (const id of [...x.a, ...x.b]) computePower(w, w.c[id]);
 }
-function occupiedOwn(w: World, id: number) { let n = 0, t = 0; for (let p = 0; p < w.prov.length; p++) if (w.prov[p].owner === id) { t++; if (w.prov[p].occ >= 0) n++; } return t ? n / t : 0; }
+/** 占領されている割合（地域の人口の重みで。首都圏など人口の多い地域ほど重い） */
+function occupiedOwn(w: World, id: number) { let n = 0, t = 0; for (let p = 0; p < w.prov.length; p++) if (w.prov[p].owner === id) { const s = PROV_W[p] + 0.002; t += s; if (w.prov[p].occ >= 0) n += s; } return t ? n / t : 0; }
 
 /** 同盟国・友好国が参戦・支援するかを決める */
 function considerJoin(w: World, x: War) {
@@ -595,11 +600,15 @@ export function finish(w: World, x: War, winner: 'a' | 'b' | '', how: 'surrender
   } else if (how === 'surrender' && wl && ll) {
     const occ = occupied(W, L);
     const expand = wl.strat[1] + wl.strat[0];
+    const conq = doctrineWeights(w, wl).conquest;
     const aimed = x.aim.provs.length ? occ.filter((p) => x.aim.provs.includes(p)) : [];
     const lostAll = occ.length >= w.prov.filter((p) => p.owner === ll.id).length;
-    if (lostAll && ll.pop < wl.pop * 0.3 && expand > 0.4 && r.chance(0.2)) {
+    // 併合：全土を失った小さな国を、武力による統一をめざす国が併合する（人口・経済・装備の一部も移る）
+    if (lostAll && ll.pop < wl.pop * 0.5 && conq > 0.3 && r.chance(0.2 + 0.5 * Math.min(1, conq))) {
       kind = '併合（国家統合）';
-      for (const p of occ) { w.prov[p].owner = w.prov[p].occ; w.prov[p].occ = -1; }
+      // 併合するのは勝った側の主導国（同盟国が占領した地域も主導国のものになる）
+      for (const p of occ) { w.prov[p].owner = wl.id; w.prov[p].occ = -1; }
+      mergeInto(w, wl, ll, 'conquest');
       terms.push(`${ll.name}は全土を失い、${wl.name}に併合された`);
     } else if (x.aim.kind === 'regime' || (expand < 0.35 && r.chance(0.6))) {
       kind = '政権交代';
@@ -662,9 +671,11 @@ export function finish(w: World, x: War, winner: 'a' | 'b' | '', how: 'surrender
 }
 function transferStats(w: World, from: Country, provs: number[]) {
   // 割譲された地域の人口・経済を移す（割合は開戦前の地域の重み）
+  let rest = 0; for (let i = 0; i < w.prov.length; i++) if (w.prov[i].owner === from.id) rest += PROV_W[i];
+  let left = rest + provs.reduce((t, p) => t + PROV_W[p], 0);
   for (const p of provs) {
     const to = w.c[w.prov[p].owner];
-    const sh = PROV[p].s * 0.9;
+    const sh = (PROV_W[p] / Math.max(1e-6, left)) * 0.9; left -= PROV_W[p];
     const dp = from.pop * sh, dg = from.gdp * sh;
     from.pop -= dp; from.gdp -= dg; to.pop += dp * 0.8; to.gdp += dg * 0.5; from.refOut += dp * 0.2;
     if (from.capProv === p) { const rest = w.prov.map((q, i) => (q.owner === from.id ? i : -1)).filter((i) => i >= 0); if (rest.length) from.capProv = rest[0]; }

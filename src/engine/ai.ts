@@ -9,7 +9,8 @@ import { atWar, warsOf, declareWar, neighborsOf, hasDefense, isGreat, enemies } 
 import { disputeOf, join, leave, newOrg } from './diplomacy';
 import { leaderOf } from './politics';
 import { PROV, PROV_ADJ } from './static';
-import { fmtDate } from './calendar';
+import { fmtDate, yearOf } from './calendar';
+import { doctrineWeights } from './unify';
 
 const S = (c: Country, k: string) => c.strat[STRATS.indexOf(k as never)];
 
@@ -193,16 +194,22 @@ export function warDesire(w: World, c: Country, o: Country): { v: number; why: s
   const pr = myPw / Math.max(1, enemyPw);
   const opportunity = sig((pr - 1.4) * 2.2) * 0.32;
   const strategy = (S(c, 'expand') * 0.7 + S(c, 'hegemon') * 0.35 + S(c, 'regional') * 0.2 - S(c, 'neutral') * 0.6 - S(c, 'econ') * 0.25 - S(c, 'multilat') * 0.25 - S(c, 'isolation') * 0.2) * 0.45;
+  // 世界統一：武力による統一をめざす国は、はるかに弱い相手ほど攻めたくなる（時間とともに少し強まる）
+  const conq = doctrineWeights(w, c).conquest;
+  let unity = conq > 0.3 && pr > 2.2 ? conq * 0.04 * Math.min(2.5, 1 + (yearOf(w.day) - 2027) / 120) : 0;
+  // 世界の6割以上を治める国家は、加盟を拒み続ける国に統一戦争を考える
+  if (w.uni.lead === c.id && w.uni.share >= 0.6 && pr > 2 && rr < 20) unity += 0.25 * (w.uni.share - 0.5);
   const leader = L?.tr ? (L.tr.hawk - 50) / 260 + (L.tr.risk - 50) / 500 : 0;
   const diversion = c.appr < 32 && c.stab > 30 && c.dem < 5 ? 0.05 : 0;
   const costs = 0.08 + deterrence + c.weary / 220 + (c.crisis > 0 ? 0.1 : 0) + (c.regime === 'democracy' ? (o.regime === 'democracy' || o.regime === 'flawed' ? 0.3 : 0.1) : 0) + (c.orgs.includes('un') ? 0.04 : 0)
     + (pr < 0.8 ? 0.15 : 0) + (c.gdp > 3000 && o.gdp > 300 ? 0.08 : 0) /* 大きな経済どうしの相互依存 */ + Math.min(0.15, (c.open / 100) * (rel(w, c.id, o.id) > -30 ? 0.1 : 0));
-  const v = grievance + opportunity + strategy + leader + diversion - costs;
+  const v = grievance + opportunity + strategy + unity + leader + diversion - costs;
   const parts: string[] = [];
   if (disp) parts.push(`領土問題（強さ ${disp}）`);
   if (rr < -40) parts.push(`関係の悪化（${rr.toFixed(0)}）`);
   if (pr > 1.4) parts.push(`軍事力の優位（約${pr.toFixed(1)}倍）`);
   if (diversion) parts.push('国内の不満をそらす思惑');
+  if (unity > 0.03) parts.push('世界統一をめざす拡張');
   if (L?.tr && L.tr.hawk > 65) parts.push('強硬派の指導者');
   const aim = disp > 30 ? 'territory' : rr < -70 && pr > 2.5 ? 'regime' : 'punitive';
   return { v, why: parts.join('・') || '安全保障上の対立', aim };

@@ -126,28 +126,7 @@ export function newOrg(w: World, members: number[], label: string, kind: string,
   return o;
 }
 
-/** 国家統合：関係が非常に良く、同じ地域・宗教で、安定した小国どうしがまれに合併する */
-export function unificationCheck(w: World) {
-  const r = rng(w, 'dip');
-  if (!r.chance(0.003)) return; // 国家統合はきわめてまれ（数十年に一度程度）
-  const cs = alive(w).filter((c) => c.kind === 'state' && !atWar(w, c.id));
-  for (const a of cs) for (const b of cs) {
-    if (a.id >= b.id || a.region !== b.region || a.relig !== b.relig) continue;
-    if (rel(w, a.id, b.id) < 92 || a.stab < 60 || b.stab < 60 || a.regime !== b.regime) continue;
-    if (!w.prov.some((p, i) => p.owner === a.id && provAdjOwner(w, i, b.id))) continue;
-    const big = a.gdp >= b.gdp ? a : b, small = big === a ? b : a;
-    if (small.gdp > big.gdp * 0.2 || small.pop > 12 || small.nukes > 0 || r.chance(0.7)) continue;
-    for (const p of w.prov) if (p.owner === small.id) p.owner = big.id;
-    big.pop += small.pop; big.gdp += small.gdp; big.km2 += small.km2;
-    for (const [k, v] of Object.entries(small.inv)) big.inv[k] = (big.inv[k] ?? 0) + v;
-    big.act += small.act;
-    news(w, 5, '政治', `国家統合：${small.name}が${big.name}と統合（住民投票による合意・ゲーム内の架空の出来事）`, [big.id, small.id]);
-    kill(w, small, `${big.name}との国家統合`);
-    return;
-  }
-}
-import { PROV_ADJ } from './static';
-function provAdjOwner(w: World, p: number, owner: number) { return PROV_ADJ[p].some((q) => w.prov[q].owner === owner); }
+// 国家の統合（合意・圧力・加盟）は unify.ts に移した（世界統一）
 
 /** 軍縮・核不拡散：緊張が低い時期の核保有国どうしの軍縮、核開発の進行と国際的な非難 */
 export function nuclearMonth(w: World, c: Country) {
