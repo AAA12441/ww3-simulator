@@ -68,6 +68,12 @@ describe('再現性と保存', () => {
     const b = newWorld({ seed: 42 }); run(b, 400);
     expect(fingerprint(a)).toBe(fingerprint(b));
   });
+  it('別の世界を動かした後でも、同じシードなら同じ歴史になる（初期データを書き換えない）', () => {
+    const a = newWorld({ seed: 7 }); run(a, 1825); const fa = fingerprint(a);
+    const other = newWorld({ seed: 8 }); run(other, 365 * 25); // 統合・併合・独立が起きる
+    const b = newWorld({ seed: 7 }); run(b, 1825);
+    expect(fingerprint(b)).toBe(fa);
+  });
   it('違うシードなら違う歴史になる', () => {
     const a = newWorld({ seed: 1 }); run(a, 300);
     const b = newWorld({ seed: 2 }); run(b, 300);

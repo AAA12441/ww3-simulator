@@ -75,7 +75,7 @@ export function mergeInto(w: World, big: Country, small: Country, how: 'federati
   for (const [k, v] of Object.entries(small.inv)) big.inv[k] = (big.inv[k] ?? 0) + v * (how === 'conquest' ? 0.3 : 1);
   big.act += small.act * (how === 'conquest' ? 0.2 : 0.8); big.resv += small.resv * (how === 'conquest' ? 0 : 0.8);
   big.nukes += how === 'conquest' ? 0 : small.nukes;
-  for (const r of small.res) if (!big.res.includes(r)) big.res.push(r);
+  big.res = [...new Set([...big.res, ...small.res])]; // 新しい配列にする（初期データの配列を書き換えない）
   big.fed = (big.fed ?? 0) + 1 + (small.fed ?? 0);
   // 統合された国の味方は、統合した国にも好意的になる
   for (const o of alive(w)) if (o.id !== big.id && o.id !== small.id) { const d = (rel(w, o.id, small.id) - rel(w, o.id, big.id)) * 0.25; if (d > 0) addRel(w, o.id, big.id, d); }
@@ -153,8 +153,10 @@ export function unifyMonth(w: World) {
         }
       }
       // 3) 終盤：世界の4割以上を治める国家への加盟（関係が悪くなければ）
-      if (isLead && share >= 0.4 && rr >= 10 - 50 * Math.max(0, share - 0.5)) {
-        const p = 0.004 * (share - 0.35) * td * (wb.passive + wb.federation + 0.2) * nukeF;
+      // 統一目前になると、関係が多少悪くても、また政情の不安定な国ほど加盟を受け入れやすい
+      if (isLead && share >= 0.4 && rr >= 10 - 120 * Math.max(0, share - 0.5)) {
+        const weak = b.stab < 40 ? 1 + (40 - b.stab) / 20 : 1;
+        const p = 0.004 * (share - 0.35) * td * (wb.passive + wb.federation + 0.2) * nukeF * weak;
         if (r.chance(p)) { mergeInto(w, a, b, 'accession'); busy.add(a.id); break; }
       }
     }

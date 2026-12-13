@@ -75,7 +75,7 @@ export function newWorld(o: NewWorldOpts): World {
       capProv: geo.first + geo.cap, q: row.q, coast: geo.coast, km2: geo.km2,
       pop: row.pop, popG: popGrowthOf(row.iso, row.region), gdp: row.gdp, g: row.g, gTrend: clamp(0.5 * row.g + 0.5 * potential, -1, 7), cycle: row.g - potential, infl: clamp(row.infl, -2, 300),
       unemp: row.unemp, unemp0: clamp(row.unemp, 2, 25), debt: row.debt, rev: clamp(14 + tech * 0.25, 10, 45), deficit: 0, fx: 1, rating: RATING[row.rating] ?? 40, open: clamp(row.exp, 5, 200),
-      ind: clamp(Math.log10(Math.max(1, row.gdp)) * 14 + nMfg * 5, 3, 100), tech, energy, food, res, oil, dmg: CONFLICT_ZONES.includes(row.iso) ? 0.15 : 0, refOut: 0, refIn: 0, policy: 'normal', crisis: 0, repar: 0,
+      ind: clamp(Math.log10(Math.max(1, row.gdp)) * 14 + nMfg * 5, 3, 100), tech, energy, food, res: [...res], oil, dmg: CONFLICT_ZONES.includes(row.iso) ? 0.15 : 0, refOut: 0, refIn: 0, policy: 'normal', crisis: 0, repar: 0,
       regime, dem: DEM_SCORE[regime] + r.range(-1, 1), stab: 0, appr: 0, milInf: 0, div: diversityOf(row.iso, row.region), relig: religionOf(row.iso), inst: inst ? inst.feat.join(',') : '',
       parties: [], gov: [], leader: -1, hosTitle: inst?.hos ?? '国家元首', hogTitle: inst?.hog === '=' ? (inst?.hos ?? '') : inst?.hog ?? '政府首脳', nextElec: -1, term: 4, elected: false,
       strat: new Array(STRATS.length).fill(1 / STRATS.length),

@@ -5,6 +5,7 @@ import { T } from './tuning';
 import { clamp, soft, rng, news, gdppc, reason, alive } from './util';
 import { atWar, warsOf } from './war';
 import { sanctioned } from './military';
+import { yearOf } from './calendar';
 
 /** 世界の指標（毎月、国の計算の前） */
 export function globalMonth(w: World) {
@@ -127,7 +128,9 @@ export function econMonth(w: World, c: Country) {
   c.open = clamp(c.open * (1 + ((g.trade - 100) / 100) * 0.01) - sancSev * 0.05, 3, 220);
   // 人口：自然増（所得が上がると出生率が下がる人口転換）・戦争・難民
   const pcNow = gdppc(c);
-  const popFloor = pcNow > 30000 ? -0.4 : pcNow > 12000 ? -0.1 : pcNow > 4000 ? 0.3 : 0.9;
+  // 豊かな国の人口減少は、長い年月の間に置き換え水準の近くへ戻る（数百年で人口が減り続けないように）
+  const yrs = Math.max(0, yearOf(w.day) - 2027);
+  const popFloor = pcNow > 30000 ? -0.4 + Math.min(0.38, yrs * 0.0025) : pcNow > 12000 ? -0.1 + Math.min(0.1, yrs * 0.001) : pcNow > 4000 ? 0.3 : 0.9;
   c.popG += (popFloor - c.popG) * 0.0035;
   const growth = c.popG - (c.g < -5 ? 0.3 : 0) - g.nukeWinter * 2;
   c.pop = Math.max(0.005, c.pop * (1 + growth / 100 / 12));
