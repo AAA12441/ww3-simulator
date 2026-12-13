@@ -1,0 +1,369 @@
+{
+ "years": 100,
+ "date": "2026-12-13",
+ "results": [
+  {
+   "seed": 1,
+   "msPerDay": 4.66,
+   "stats": {
+    "wars": 99,
+    "ww": 0,
+    "coups": 259,
+    "revos": 14,
+    "civil": 30,
+    "newStates": 5,
+    "gone": 1,
+    "elections": 3327,
+    "nukeCrises": 3,
+    "alliances": 9
+   },
+   "maxActiveWars": 7,
+   "maxInfl": 178,
+   "maxPowerK": 8890,
+   "rows": [
+    {
+     "y": 10,
+     "states": 198,
+     "wars": 0,
+     "tension": 12,
+     "wg": 2.75,
+     "pop": 8.63,
+     "pw": 4893,
+     "oil": 87
+    },
+    {
+     "y": 20,
+     "states": 198,
+     "wars": 1,
+     "tension": 16,
+     "wg": 3.24,
+     "pop": 9.24,
+     "pw": 4793,
+     "oil": 84
+    },
+    {
+     "y": 30,
+     "states": 198,
+     "wars": 1,
+     "tension": 17,
+     "wg": 1.97,
+     "pop": 9.76,
+     "pw": 5079,
+     "oil": 77
+    },
+    {
+     "y": 40,
+     "states": 199,
+     "wars": 4,
+     "tension": 58,
+     "wg": 1.63,
+     "pop": 10.2,
+     "pw": 6105,
+     "oil": 123
+    },
+    {
+     "y": 50,
+     "states": 199,
+     "wars": 2,
+     "tension": 53,
+     "wg": 1.75,
+     "pop": 10.57,
+     "pw": 6936,
+     "oil": 97
+    },
+    {
+     "y": 60,
+     "states": 199,
+     "wars": 3,
+     "tension": 54,
+     "wg": 1.1,
+     "pop": 10.85,
+     "pw": 6556,
+     "oil": 115
+    },
+    {
+     "y": 70,
+     "states": 200,
+     "wars": 2,
+     "tension": 27,
+     "wg": 2.1,
+     "pop": 11,
+     "pw": 8100,
+     "oil": 88
+    },
+    {
+     "y": 80,
+     "states": 200,
+     "wars": 2,
+     "tension": 38,
+     "wg": 1.21,
+     "pop": 11.13,
+     "pw": 8502,
+     "oil": 85
+    },
+    {
+     "y": 90,
+     "states": 201,
+     "wars": 0,
+     "tension": 24,
+     "wg": 1.61,
+     "pop": 11.13,
+     "pw": 8890,
+     "oil": 82
+    },
+    {
+     "y": 100,
+     "states": 201,
+     "wars": 1,
+     "tension": 27,
+     "wg": 1.84,
+     "pop": 11.09,
+     "pw": 7598,
+     "oil": 73
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "msPerDay": 4.26,
+   "stats": {
+    "wars": 102,
+    "ww": 0,
+    "coups": 244,
+    "revos": 25,
+    "civil": 19,
+    "newStates": 4,
+    "gone": 2,
+    "elections": 3282,
+    "nukeCrises": 0,
+    "alliances": 10
+   },
+   "maxActiveWars": 3,
+   "maxInfl": 66,
+   "maxPowerK": 6158,
+   "rows": [
+    {
+     "y": 10,
+     "states": 196,
+     "wars": 1,
+     "tension": 21,
+     "wg": 1.69,
+     "pop": 8.63,
+     "pw": 5880,
+     "oil": 77
+    },
+    {
+     "y": 20,
+     "states": 196,
+     "wars": 1,
+     "tension": 9,
+     "wg": 3.05,
+     "pop": 9.22,
+     "pw": 5148,
+     "oil": 77
+    },
+    {
+     "y": 30,
+     "states": 197,
+     "wars": 1,
+     "tension": 19,
+     "wg": 1.96,
+     "pop": 9.76,
+     "pw": 4670,
+     "oil": 74
+    },
+    {
+     "y": 40,
+     "states": 197,
+     "wars": 0,
+     "tension": 16,
+     "wg": 2.81,
+     "pop": 10.22,
+     "pw": 4877,
+     "oil": 77
+    },
+    {
+     "y": 50,
+     "states": 197,
+     "wars": 1,
+     "tension": 23,
+     "wg": 2.05,
+     "pop": 10.59,
+     "pw": 5075,
+     "oil": 98
+    },
+    {
+     "y": 60,
+     "states": 197,
+     "wars": 1,
+     "tension": 24,
+     "wg": 1.32,
+     "pop": 10.78,
+     "pw": 5599,
+     "oil": 83
+    },
+    {
+     "y": 70,
+     "states": 198,
+     "wars": 2,
+     "tension": 24,
+     "wg": 1.69,
+     "pop": 11.03,
+     "pw": 5684,
+     "oil": 81
+    },
+    {
+     "y": 80,
+     "states": 199,
+     "wars": 0,
+     "tension": 16,
+     "wg": 2.25,
+     "pop": 11.17,
+     "pw": 5796,
+     "oil": 80
+    },
+    {
+     "y": 90,
+     "states": 199,
+     "wars": 2,
+     "tension": 26,
+     "wg": 1.09,
+     "pop": 11.18,
+     "pw": 6103,
+     "oil": 72
+    },
+    {
+     "y": 100,
+     "states": 199,
+     "wars": 0,
+     "tension": 14,
+     "wg": 1.82,
+     "pop": 11.22,
+     "pw": 5593,
+     "oil": 75
+    }
+   ]
+  },
+  {
+   "seed": 3,
+   "msPerDay": 3.86,
+   "stats": {
+    "wars": 72,
+    "ww": 0,
+    "coups": 251,
+    "revos": 16,
+    "civil": 21,
+    "newStates": 3,
+    "gone": 0,
+    "elections": 3279,
+    "nukeCrises": 0,
+    "alliances": 5
+   },
+   "maxActiveWars": 3,
+   "maxInfl": 93,
+   "maxPowerK": 5694,
+   "rows": [
+    {
+     "y": 10,
+     "states": 198,
+     "wars": 0,
+     "tension": 9,
+     "wg": 2.18,
+     "pop": 8.63,
+     "pw": 3969,
+     "oil": 77
+    },
+    {
+     "y": 20,
+     "states": 198,
+     "wars": 1,
+     "tension": 12,
+     "wg": 3.45,
+     "pop": 9.24,
+     "pw": 4204,
+     "oil": 84
+    },
+    {
+     "y": 30,
+     "states": 198,
+     "wars": 1,
+     "tension": 14,
+     "wg": 1.52,
+     "pop": 9.75,
+     "pw": 4458,
+     "oil": 83
+    },
+    {
+     "y": 40,
+     "states": 198,
+     "wars": 1,
+     "tension": 21,
+     "wg": 2.45,
+     "pop": 10.21,
+     "pw": 4746,
+     "oil": 73
+    },
+    {
+     "y": 50,
+     "states": 198,
+     "wars": 1,
+     "tension": 27,
+     "wg": 1.31,
+     "pop": 10.54,
+     "pw": 5208,
+     "oil": 92
+    },
+    {
+     "y": 60,
+     "states": 198,
+     "wars": 0,
+     "tension": 9,
+     "wg": 1.99,
+     "pop": 10.85,
+     "pw": 5440,
+     "oil": 69
+    },
+    {
+     "y": 70,
+     "states": 198,
+     "wars": 0,
+     "tension": 7,
+     "wg": 2.14,
+     "pop": 11.01,
+     "pw": 5118,
+     "oil": 74
+    },
+    {
+     "y": 80,
+     "states": 199,
+     "wars": 1,
+     "tension": 20,
+     "wg": 2.1,
+     "pop": 11.11,
+     "pw": 5184,
+     "oil": 84
+    },
+    {
+     "y": 90,
+     "states": 200,
+     "wars": 2,
+     "tension": 28,
+     "wg": 1.65,
+     "pop": 11.1,
+     "pw": 5522,
+     "oil": 76
+    },
+    {
+     "y": 100,
+     "states": 200,
+     "wars": 2,
+     "tension": 23,
+     "wg": 0.98,
+     "pop": 11.09,
+     "pw": 5148,
+     "oil": 76
+    }
+   ]
+  }
+ ]
+}
